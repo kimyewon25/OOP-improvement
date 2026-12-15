@@ -3,7 +3,6 @@
 김예원-개인 포트폴리오를 객체지향 프로그래밍(OOP)으로 개선하는 과제
 
 - **2차 과제 저장소 (Public)**: [https://github.com/kimyewon25/OOP-improvement](https://github.com/kimyewon25/OOP-improvement)
-- **개선 페이지 실행 URL (GitHub Pages)**: [https://kimyewon25.github.io/OOP-improvement/](https://kimyewon25.github.io/OOP-improvement/)
 - **1차 기존 포트폴리오 사이트**: [https://kimyewon25.github.io/](https://kimyewon25.github.io/)
 
 ## 핵심 코드 및 문서 구성
