@@ -25,11 +25,6 @@ const ProjectCard = ({
   onToggleTag,
   onToggleDetail
 }) => {
-  const model =
-    typeof project?.toDisplayModel === 'function'
-      ? project.toDisplayModel()
-      : project
-
   const cardBg = useColorModeValue('whiteAlpha.700', 'whiteAlpha.100')
   const subtleBg = useColorModeValue('blackAlpha.50', 'whiteAlpha.50')
   const cardBorder = useColorModeValue('blackAlpha.100', 'whiteAlpha.200')
@@ -39,7 +34,7 @@ const ProjectCard = ({
   const selectedTagsLower = new Set(
     selectedTags.map(tag => tag.toLowerCase())
   )
-  const detailId = `project-detail-${model.id}`
+  const detailId = `project-detail-${project.id}`
 
   return (
     <Box
@@ -53,36 +48,36 @@ const ProjectCard = ({
       <Flex align="center" justify="space-between" wrap="wrap" gap={2} mb={2}>
         <HStack spacing={2} wrap="wrap">
           <Badge colorScheme="teal" px={2} py={0.5} borderRadius="md">
-            {model.categoryBadge}
+            {project.categoryBadge}
           </Badge>
-          {model.statusBadge ? (
-            <Badge variant="subtle" colorScheme={model.statusColorScheme}>
-              {model.statusBadge}
+          {project.statusBadge ? (
+            <Badge variant="subtle" colorScheme={project.statusColorScheme}>
+              {project.statusBadge}
             </Badge>
           ) : null}
         </HStack>
 
-        {model.recognition ? (
+        {project.recognition ? (
           <HStack spacing={1} fontSize="xs" color={subTextColor}>
             <IoTrophyOutline />
-            <Text>{model.recognition}</Text>
+            <Text>{project.recognition}</Text>
           </HStack>
         ) : null}
       </Flex>
 
       <Heading as="h4" size="md" mt={1} mb={1}>
-        {model.title}
+        {project.title}
       </Heading>
       <Text fontWeight="semibold" fontSize="sm" color={accentColor} mb={2}>
-        {model.subtitle}
+        {project.subtitle}
       </Text>
       <Text fontSize="sm" color={subTextColor} mb={3} lineHeight="1.65">
-        {model.summary}
+        {project.summary}
       </Text>
 
-      {model.links.length > 0 ? (
+      {project.links.length > 0 ? (
         <HStack spacing={2} mb={3} wrap="wrap">
-          {model.links.map(link => (
+          {project.links.map(link => (
             <Button
               key={link.href}
               as="a"
@@ -102,7 +97,7 @@ const ProjectCard = ({
 
       <Flex align="center" justify="space-between" wrap="wrap" gap={2}>
         <Flex wrap="wrap" gap={1.5}>
-          {model.tags.map(tag => {
+          {project.tags.map(tag => {
             const isSelected = selectedTagsLower.has(tag.toLowerCase())
             return (
               <Badge
@@ -131,7 +126,7 @@ const ProjectCard = ({
           size="xs"
           variant="ghost"
           colorScheme="teal"
-          onClick={() => onToggleDetail(model.id)}
+          onClick={() => onToggleDetail(project.id)}
           aria-expanded={isDetailExpanded}
           aria-controls={detailId}
           rightIcon={isDetailExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
@@ -145,16 +140,16 @@ const ProjectCard = ({
           <Divider mb={3} borderColor={cardBorder} />
           <Flex wrap="wrap" gap={3} fontSize="xs" color={subTextColor} mb={2.5}>
             <Text>
-              <strong>Category:</strong> {model.category}
+              <strong>Category:</strong> {project.category}
             </Text>
-            {model.awarded ? (
+            {project.awarded ? (
               <Text color={accentColor}>
                 <strong>Awarded Project</strong>
               </Text>
             ) : null}
           </Flex>
           <UnorderedList spacing={1.5} fontSize="sm" color={subTextColor} pl={1}>
-            {model.highlights.map(highlight => (
+            {project.highlights.map(highlight => (
               <ListItem key={highlight}>{highlight}</ListItem>
             ))}
           </UnorderedList>

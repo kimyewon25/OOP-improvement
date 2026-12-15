@@ -28,26 +28,22 @@ const ContactSectionContent = ({ contacts, footerTitle, footerSubtitle }) => {
     <>
       <List spacing={1}>
         {contacts.map(contact => {
-          const model =
-            typeof contact?.toDisplayModel === 'function'
-              ? contact.toDisplayModel()
-              : contact
           const IconComponent =
-            CONTACT_ICON_MAP[model.iconKey] || IoMailOutline
+            CONTACT_ICON_MAP[contact.iconKey] || IoMailOutline
 
           return (
-            <ListItem key={model.id}>
+            <ListItem key={contact.id}>
               <Link
-                href={model.href}
-                target={model.external ? '_blank' : undefined}
-                rel={model.external ? 'noopener noreferrer' : undefined}
+                href={contact.href}
+                target={contact.external ? '_blank' : undefined}
+                rel={contact.external ? 'noopener noreferrer' : undefined}
               >
                 <Button
                   variant="ghost"
                   colorScheme="teal"
                   leftIcon={<IconComponent />}
                 >
-                  {model.handle}
+                  {contact.handle}
                 </Button>
               </Link>
             </ListItem>

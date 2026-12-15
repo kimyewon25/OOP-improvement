@@ -3,19 +3,13 @@ import { BioGroup, BioItem } from '../bio'
 
 const JourneyTimeline = ({ steps }) => (
   <Box>
-    {steps.map(step => {
-      const model =
-        typeof step?.toDisplayModel === 'function'
-          ? step.toDisplayModel()
-          : step
-      return (
-        <BioGroup key={model.id} year={model.stepLabel}>
-          <BioItem>
-            <strong>{model.heading}</strong> — {model.description}
-          </BioItem>
-        </BioGroup>
-      )
-    })}
+    {steps.map(step => (
+      <BioGroup key={step.id} year={step.stepLabel}>
+        <BioItem>
+          <strong>{step.heading}</strong> — {step.description}
+        </BioItem>
+      </BioGroup>
+    ))}
   </Box>
 )
 

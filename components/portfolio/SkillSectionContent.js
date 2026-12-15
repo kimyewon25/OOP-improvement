@@ -51,15 +51,12 @@ const SkillSectionContent = ({ entries }) => {
   const cardBorder = useColorModeValue('blackAlpha.100', 'whiteAlpha.200')
   const subTextColor = useColorModeValue('gray.600', 'whiteAlpha.700')
 
-  const models = entries.map(entry =>
-    typeof entry.toDisplayModel === 'function' ? entry.toDisplayModel() : entry
-  )
-  const certifications = models.filter(item => item.group === 'certifications')
+  const certifications = entries.filter(item => item.group === 'certifications')
 
   return (
     <Stack spacing={4}>
       {SKILL_GROUPS.map(group => {
-        const items = models.filter(item => item.group === group.key)
+        const items = entries.filter(item => item.group === group.key)
         if (items.length === 0) {
           return null
         }

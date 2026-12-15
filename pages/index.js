@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useReducer, useRef, useState } from 'react'
 import { EmailIcon } from '@chakra-ui/icons'
 import {
   Badge,
@@ -31,15 +31,17 @@ import SectionContainer from '../components/portfolio/SectionContainer'
 import SkillSectionContent from '../components/portfolio/SkillSectionContent'
 import {
   ABOUT_INTERESTS,
+  ACTIVITIES,
+  CONTACTS,
   COURSEWORK,
   HERO_PILLARS,
+  JOURNEY_STEPS,
   PROFILE_META,
-  PortfolioQueryService,
-  PortfolioUIStateManager,
-  createDefaultPortfolioCatalog
+  ProjectFilter,
+  SKILLS,
+  createDefaultProjectCatalog,
+  createDefaultSectionManager
 } from '../lib/portfolio/index.mjs'
-
-const STORAGE_KEY = 'portfolio-oop-ui-state-v1'
 
 const ProfileImage = chakra('img', {
   shouldForwardProp: prop =>
@@ -64,124 +66,62 @@ const Home = () => {
   const subTextColor = useColorModeValue('gray.600', 'whiteAlpha.700')
   const accentColor = useColorModeValue('teal.600', 'teal.200')
 
-  const catalog = useMemo(() => createDefaultPortfolioCatalog(), [])
-  const queryService = useMemo(
-    () => new PortfolioQueryService(catalog),
-    [catalog]
-  )
-  const [uiState, setUiState] = useState(
-    () => new PortfolioUIStateManager(catalog)
-  )
-  const [isHydrated, setIsHydrated] = useState(false)
+  const catalogRef = useRef(null)
+  if (!catalogRef.current) {
+    catalogRef.current = createDefaultProjectCatalog()
+  }
+  const filterRef = useRef(null)
+  if (!filterRef.current) {
+    filterRef.current = new ProjectFilter()
+  }
+  const sectionManagerRef = useRef(null)
+  if (!sectionManagerRef.current) {
+    sectionManagerRef.current = createDefaultSectionManager()
+  }
+
+  const catalog = catalogRef.current
+  const filter = filterRef.current
+  const sectionManager = sectionManagerRef.current
+
+  const [, refreshView] = useReducer(count => count + 1, 0)
   const [validationError, setValidationError] = useState(null)
 
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY)
-      if (raw) {
-        setUiState(PortfolioUIStateManager.hydrate(catalog, raw))
-      }
-    } catch {
-      // Ignore storage access errors in restricted or private browser contexts.
-    } finally {
-      setIsHydrated(true)
-    }
-  }, [catalog])
-
-  useEffect(() => {
-    if (!isHydrated) {
-      return
-    }
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(uiState.snapshot())
-      )
-    } catch {
-      // Ignore storage quota or private-mode write errors.
-    }
-  }, [isHydrated, uiState])
-
-  const sectionsByKey = useMemo(
-    () =>
-      new Map(catalog.getSections().map(section => [section.key, section])),
-    [catalog]
-  )
-  const criteria = uiState.getCriteria()
-
-  const projectQuery = useMemo(
-    () => queryService.querySection('projects', criteria),
-    [queryService, criteria]
-  )
-  const projectCategories = useMemo(
-    () => catalog.getAllCategories('projects'),
-    [catalog]
-  )
-  const projectTags = useMemo(() => catalog.getAllTags('projects'), [catalog])
-  const skillEntries = useMemo(
-    () => catalog.getSectionEntries('skills'),
-    [catalog]
-  )
-  const activityEntries = useMemo(
-    () => catalog.getSectionEntries('activities'),
-    [catalog]
-  )
-  const journeyEntries = useMemo(
-    () => catalog.getSectionEntries('journey'),
-    [catalog]
-  )
-  const contactEntries = useMemo(
-    () => catalog.getSectionEntries('contact'),
-    [catalog]
-  )
+  const projectQuery = catalog.query(filter)
+  const projectCategories = catalog.getAllCategories()
+  const projectTags = catalog.getAllTags()
 
   const handleToggleSection = sectionKey => {
-    setUiState(prev => {
-      const next = prev.clone()
-      next.toggleSection(sectionKey)
-      return next
-    })
+    sectionManager.toggleSection(sectionKey)
+    refreshView()
   }
 
   const handleToggleProjectDetail = projectId => {
-    setUiState(prev => {
-      const next = prev.clone()
-      next.toggleEntryDetail('projects', projectId)
-      return next
-    })
+    sectionManager.toggleDetail('projects', projectId)
+    refreshView()
   }
 
-  const handleCriteriaUpdate = updater => {
-    const preview = uiState.clone().tryUpdateCriteria(updater)
-    if (!preview.ok) {
-      setValidationError(
-        preview.error?.message || '유효하지 않은 필터 조건입니다.'
-      )
-      return
+  const applyFilterChange = action => {
+    try {
+      action(filter)
+      setValidationError(null)
+      refreshView()
+    } catch (error) {
+      setValidationError(error.message || '유효하지 않은 필터 조건입니다.')
     }
-    setValidationError(null)
-    setUiState(prev => {
-      const next = prev.clone()
-      const result = next.tryUpdateCriteria(updater)
-      return result.ok ? next : prev
-    })
   }
 
   const handleResetFilters = () => {
+    filter.reset()
     setValidationError(null)
-    setUiState(prev => {
-      const next = prev.clone()
-      next.resetFilters()
-      return next
-    })
+    refreshView()
   }
 
-  const aboutSection = sectionsByKey.get('about')
-  const projectsSection = sectionsByKey.get('projects')
-  const skillsSection = sectionsByKey.get('skills')
-  const activitiesSection = sectionsByKey.get('activities')
-  const journeySection = sectionsByKey.get('journey')
-  const contactSection = sectionsByKey.get('contact')
+  const aboutSection = sectionManager.getSection('about')
+  const projectsSection = sectionManager.getSection('projects')
+  const skillsSection = sectionManager.getSection('skills')
+  const activitiesSection = sectionManager.getSection('activities')
+  const journeySection = sectionManager.getSection('journey')
+  const contactSection = sectionManager.getSection('contact')
 
   return (
     <Container maxW="660px">
@@ -320,7 +260,7 @@ const Home = () => {
         step={aboutSection.step}
         title={aboutSection.title}
         delay={0.1}
-        isExpanded={uiState.isSectionExpanded(aboutSection.key)}
+        isExpanded={sectionManager.isExpanded(aboutSection.key)}
         onToggle={handleToggleSection}
       >
         {PROFILE_META.aboutParagraphs.map((paragraph, index) => (
@@ -383,27 +323,27 @@ const Home = () => {
         step={projectsSection.step}
         title={projectsSection.title}
         delay={0.18}
-        isExpanded={uiState.isSectionExpanded(projectsSection.key)}
+        isExpanded={sectionManager.isExpanded(projectsSection.key)}
         onToggle={handleToggleSection}
       >
         <ProjectExplorerToolbar
-          criteria={criteria}
+          criteria={filter}
           categories={projectCategories}
           tags={projectTags}
           totalCount={projectQuery.totalCount}
           matchedCount={projectQuery.matchedCount}
           validationError={validationError}
           onKeywordChange={keyword =>
-            handleCriteriaUpdate(current => current.withKeyword(keyword))
+            applyFilterChange(target => target.setKeyword(keyword))
           }
           onCategoryChange={category =>
-            handleCriteriaUpdate(current => current.withCategory(category))
+            applyFilterChange(target => target.setCategory(category))
           }
           onToggleTag={tag =>
-            handleCriteriaUpdate(current => current.toggleTag(tag))
+            applyFilterChange(target => target.toggleTag(tag))
           }
           onSortChange={sortBy =>
-            handleCriteriaUpdate(current => current.withSortBy(sortBy))
+            applyFilterChange(target => target.setSortBy(sortBy))
           }
           onReset={handleResetFilters}
         />
@@ -438,13 +378,13 @@ const Home = () => {
               <ProjectCard
                 key={project.id}
                 project={project}
-                selectedTags={criteria.selectedTags}
-                isDetailExpanded={uiState.isEntryDetailExpanded(
+                selectedTags={filter.selectedTags}
+                isDetailExpanded={sectionManager.isDetailOpen(
                   'projects',
                   project.id
                 )}
                 onToggleTag={tag =>
-                  handleCriteriaUpdate(current => current.toggleTag(tag))
+                  applyFilterChange(target => target.toggleTag(tag))
                 }
                 onToggleDetail={handleToggleProjectDetail}
               />
@@ -458,10 +398,10 @@ const Home = () => {
         step={skillsSection.step}
         title={skillsSection.title}
         delay={0.24}
-        isExpanded={uiState.isSectionExpanded(skillsSection.key)}
+        isExpanded={sectionManager.isExpanded(skillsSection.key)}
         onToggle={handleToggleSection}
       >
-        <SkillSectionContent entries={skillEntries} />
+        <SkillSectionContent entries={SKILLS} />
       </SectionContainer>
 
       <SectionContainer
@@ -469,11 +409,11 @@ const Home = () => {
         step={activitiesSection.step}
         title={activitiesSection.title}
         delay={0.28}
-        isExpanded={uiState.isSectionExpanded(activitiesSection.key)}
+        isExpanded={sectionManager.isExpanded(activitiesSection.key)}
         onToggle={handleToggleSection}
       >
         <Stack spacing={4}>
-          {activityEntries.map(activity => (
+          {ACTIVITIES.map(activity => (
             <ActivityCard key={activity.id} activity={activity} />
           ))}
         </Stack>
@@ -484,10 +424,10 @@ const Home = () => {
         step={journeySection.step}
         title={journeySection.title}
         delay={0.32}
-        isExpanded={uiState.isSectionExpanded(journeySection.key)}
+        isExpanded={sectionManager.isExpanded(journeySection.key)}
         onToggle={handleToggleSection}
       >
-        <JourneyTimeline steps={journeyEntries} />
+        <JourneyTimeline steps={JOURNEY_STEPS} />
       </SectionContainer>
 
       <SectionContainer
@@ -495,11 +435,11 @@ const Home = () => {
         step={contactSection.step}
         title={contactSection.title}
         delay={0.36}
-        isExpanded={uiState.isSectionExpanded(contactSection.key)}
+        isExpanded={sectionManager.isExpanded(contactSection.key)}
         onToggle={handleToggleSection}
       >
         <ContactSectionContent
-          contacts={contactEntries}
+          contacts={CONTACTS}
           footerTitle={PROFILE_META.footerTitle}
           footerSubtitle={PROFILE_META.footerSubtitle}
         />
