@@ -41,5 +41,3 @@ npm run build
 - GitHub 비교 링크: `https://github.com/kimyewon25/OOP-improvement/compare/37d8318...main`
 
 ---
-
-Layout inspired by [Takuya Matsuyama](https://www.craftz.dog/).
