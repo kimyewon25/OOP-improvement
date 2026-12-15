@@ -22,16 +22,6 @@
 | `SectionState` / `SectionManager` (`lib/portfolio/SectionManager.mjs`) | 각 섹션의 메타정보(`key`, `step`, `title`), 펼침 여부(`#expanded`), 열린 상세 카드 ID 집합(`#openDetailIds`) | 섹션별 `toggleSection()`, 카드별 `toggleDetail()` 처리, 미등록 섹션 요청 거부 및 섹션 간 상태 격리 |
 | React 컴포넌트 (`pages/index.js`, `components/portfolio/*`) | 도메인 객체 참조 및 에러 메시지 표시 상태 | 사용자 클릭·입력을 객체 메서드에 전달하고 반환된 결과만 화면으로 렌더링 |
 
-```mermaid
-flowchart LR
-  UI["pages/index.js & UI 컴포넌트"] -->|"조건 변경 / 초기화"| Filter["ProjectFilter"]
-  UI -->|"query(filter)"| Catalog["ProjectCatalog"]
-  Catalog -->|"matches(project) / sort()"| Filter
-  Filter -->|"matchesKeyword() / hasTag()"| Project["Project"]
-  UI -->|"toggleSection() / toggleDetail()"| SecMgr["SectionManager"]
-  SecMgr -->|"toggle()"| SecState["SectionState (각 섹션)"]
-```
-
 **주요 기능 실행 흐름 예시 (태그 클릭 시)**:
 1. 사용자가 프로젝트 툴바에서 `'Python'` 태그 버튼을 누르면 `pages/index.js`가 `filter.toggleTag('Python')`을 호출합니다.
 2. `ProjectFilter`는 빈 문자열 여부를 검사한 뒤 `#selectedTags` 상태를 갱신합니다.
