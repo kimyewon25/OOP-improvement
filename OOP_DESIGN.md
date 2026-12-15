@@ -76,9 +76,3 @@ Node.js 내장 테스트 러너(`npm test`, `tests/*.test.mjs` 총 7개 테스�
 - **비용**: 단순 하드코딩 JSX와 비교하면 도메인 클래스 파일(`lib/portfolio/*.mjs`)과 상태 연결 코드를 나누어 관리해야 하는 초기 설계 비용이 발생합니다.
 - **한계**: 별도 백엔드 서버나 데이터베이스 없이 브라우저 메모리에서 동작하는 정적 사이트(`output: 'export'`) 구조이므로, 방문자가 화면에서 필터나 접기 상태를 조작한 내용은 새로고침 시 기본 상태로 돌아가며 웹 화면에서 새 프로젝트를 영구 저장하는 관리자 기능은 포함하지 않습니다.
 
----
-
-## 6. 참고 자료 및 출처
-
-- 기본 레이아웃 영감: [Takuya Matsuyama Website](https://www.craftz.dog/) (1차 과제 포트폴리오 베이스 레이아웃)
-- 사용 라이브러리: [Next.js](https://nextjs.org/) (Static Export), [React](https://react.dev/), [Chakra UI](https://chakra-ui.com/), [Framer Motion](https://www.framer.com/motion/), [Three.js](https://threejs.org/) (`VoxelBunny`), WebGL2 배경(`DarkVeil`)
