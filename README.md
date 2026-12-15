@@ -1,6 +1,6 @@
 # Yewon Kim — Portfolio (OOP Refactoring)
 
-한국외국어대학교 ELLT(English Linguistics & Language Technology)학과 및 컴퓨터공학부 이중전공 개인 포트폴리오를 객체지향 프로그래밍(OOP)으로 개선한 과제 저장소입니다.
+김예원-개인 포트폴리오를 객체지향 프로그래밍(OOP)으로 개선하는 과제
 
 - **2차 과제 저장소 (Public)**: [https://github.com/kimyewon25/OOP-improvement](https://github.com/kimyewon25/OOP-improvement)
 - **개선 페이지 실행 URL (GitHub Pages)**: [https://kimyewon25.github.io/OOP-improvement/](https://kimyewon25.github.io/OOP-improvement/)
