@@ -131,6 +131,4 @@ Node.js 테스트 코드(`project-catalog-filter.test.mjs`, `section-manager.tes
 ---
 
 ## 7. 참고 자료 및 출처
-
-- 기본 레이아웃 참고: [Takuya Matsuyama Website](https://www.craftz.dog/) (1차 과제 포트폴리오 베이스 레이아웃)
 - 사용 프레임워크 및 라이브러리: [Next.js](https://nextjs.org/), [React](https://react.dev/), [Chakra UI](https://chakra-ui.com/), [Framer Motion](https://www.framer.com/motion/), [Three.js](https://threejs.org/) (`VoxelBunny` 3D 모델 로더), WebGL2 배경(`DarkVeil`)
