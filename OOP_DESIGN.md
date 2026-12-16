@@ -1,4 +1,4 @@
-# 개인 포트폴리오 객체지향 개선 설계 및 확인 문서
+# 개인 포트폴리오 객체지향 개선 설계 문서
 
 ## 1. 어떤 기능을 왜 개선했는가? (개선 전후 비교)
 
@@ -30,39 +30,71 @@
 
 ---
 
-## 3. 적용한 객체지향 개념과 주요 설계 결정
+## 3. 적용한 객체지향 개념
 
-### 적용한 객체지향 개념
-- **캡슐화와 정보 은닉**: 모든 클래스의 내부 상태를 JavaScript private 필드(`#id`, `#projects`, `#selectedTags`, `#expanded` 등)로 숨기고, `tags`·`highlights`·`links`·`getAll()` 조회 시 배열 복사본을 반환해 외부에서 원본 데이터를 임의로 바꾸지 못하게 막았습니다.
-- **단일 책임과 객체 합성**: `SectionManager`가 여러 `SectionState` 인스턴스를 `Map`으로 합성해 관리하고, `ProjectCatalog`가 `Project`와 `ProjectFilter`를 조합해 조회를 수행하도록 역할을 분리했습니다.
+### 3.1 추상화 (Abstraction)
+- **개념**: 복잡한 화면 요소나 문제 영역에서 불필요한 세부 구현은 감추고, 목적에 꼭 필요한 핵심 속성(상태)과 행위(메서드)만 추려 모델로 정의하는 개념입니다. 추상화가 잘 되어 있으면 객체를 사용하는 쪽은 내부 동작 방식을 일일이 알지 못해도 의미가 명확한 인터페이스만으로 기능을 수행할 수 있습니다.
+- **적용 사례**:
+  - **포트폴리오 프로젝트의 도메인 모델화 (`Project`)**: 변경 전 `pages/index.js`에서는 각 프로젝트가 배지 색상, 여백, 버튼 태그 등 수십 줄의 JSX 마크업 조각으로만 존재했습니다. 이를 `Project` 클래스(`lib/portfolio/Project.mjs`)로 추상화하여 프로젝트가 지녀야 할 핵심 속성(`id`, `title`, `category`, `tags`, `highlights`, `links`, `awarded`, `order`)과 도메인 질의 동작(`hasTag()`, `matchesKeyword()`, `priorityScore`)으로 명확히 정의했습니다.
+  - **고수준 조작 인터페이스 제공 (`ProjectCatalog`, `ProjectFilter`, `SectionManager`)**: 화면 컴포넌트(`pages/index.js`)는 대소문자 정규화나 다중 배열 탐색 과정을 직접 구현하지 않고, `filter.toggleTag('Python')`, `catalog.query(filter)`, `sectionManager.toggleSection('projects')`처럼 의도가 드러나는 메서드만 호출해 화면을 제어합니다.
 
-### 설계 결정 1: 억지 상속 대신 역할 중심의 클래스 구성과 합성 선택
-- **이유**: 포트폴리오에는 프로젝트 외에도 기술 스택 아이콘, 타임라인 문구, 연락처 링크가 있지만 이들은 별도의 상태 변화나 규칙 검증 동작이 없는 정적 표시 데이터입니다. 이 항목들까지 공통 부모 클래스로 묶어 상속 계층을 만들면 화면에 쓰이지 않는 필드까지 억지로 채워야 해서 구조만 복잡해집니다. 따라서 상태와 규칙·동작이 실제로 필요한 **프로젝트 탐색(`Project`, `ProjectFilter`, `ProjectCatalog`)**과 **섹션 상태(`SectionState`, `SectionManager`)**에만 클래스를 도입하고 객체 간 협력(합성)으로 문제를 해결했습니다.
+### 3.2 캡슐화와 정보 은닉 (Encapsulation & Information Hiding)
+- **개념**: 연관된 데이터(상태)와 그 데이터를 다루는 메서드를 하나의 객체 안에 묶고(캡슐화), 내부 필드와 세부 구현을 외부에 숨겨(정보 은닉) 공개된 메서드를 통해서만 상태를 읽거나 변경하도록 제한하는 개념입니다. 외부의 임의 조작으로 데이터가 깨지는 것을 막고, 객체 스스로 유효한 상태(불변식)를 유지할 수 있게 합니다.
+- **적용 사례**:
+  - **Private 필드(`#`)를 통한 직접 접근 차단**: `Project`의 `#id`·`#tags`·`#highlights`, `ProjectFilter`의 `#keyword`·`#selectedTags`·`#sortBy`, `ProjectCatalog`의 `#projects`, `SectionState`의 `#expanded`·`#openDetailIds`, `SectionManager`의 `#sections`를 모두 JavaScript private 필드로 선언해 외부에서 `catalog.#projects.push(...)`나 `filter.#sortBy = 'invalid'`처럼 상태를 직접 변조할 수 없도록 막았습니다.
+  - **방어적 복사(Defensive Copy)로 내부 참조 보호**: 내부 배열이나 객체를 그대로 반환하면 외부에서 반환값을 수정해 객체 내부 상태까지 바꿀 수 있습니다. 이를 방지하기 위해 `Project`의 `tags`·`highlights`·`links` getter와 `ProjectFilter.selectedTags`, `ProjectCatalog.getAll()`은 항상 새 복사본을 반환합니다.
+    ```js
+    // lib/portfolio/Project.mjs — 원본 배열·객체 참조 대신 복사본 반환
+    get highlights() {
+      return [...this.#highlights]
+    }
 
-### 설계 결정 2: 잘못된 상태 변경 거부 및 원본 상태 보존 규칙
-- **이유**: 객체가 스스로 규칙을 지키도록 생성자와 상태 변경 메서드에서 검증을 수행합니다.
-  - `Project`: 제목·요약 등 필수 문자열이 비어 있거나 `highlights`가 0개이거나 `http/https`가 아닌 링크(`javascript:` 등)가 들어오면 생성을 거부합니다. 대소문자가 다른 중복 태그(`['Python', 'python']`)는 하나로 정규화합니다.
-  - `ProjectCatalog`: 이미 존재하는 프로젝트 `id`가 다시 등록되면 예외를 던지고 기존 목록을 그대로 유지합니다.
-  - `ProjectFilter` & `SectionManager`: 허용되지 않은 정렬 기준이나 공백 태그 요청이 들어오면 거부하여 직전의 유효한 필터 조건을 유지합니다. 또한 `filter.reset()`으로 필터를 해제해도 `SectionManager`가 관리하는 각 섹션의 접힘/펼침 상태는 영향을 받지 않습니다.
+    get links() {
+      return this.#links.map(link => ({ ...link }))
+    }
+    ```
+  - **생성자·메서드 내부 검증을 통한 무결성 유지**: `Project` 생성자는 필수 문자열 공백 여부, `highlights` 최소 1개 조건, `http/https` URL 형식(`validateHttpUrl`), 대소문자 중복 태그 정규화(`normalizeTextList`)를 스스로 검증합니다. 또한 `ProjectCatalog.add()`는 중복 프로젝트 ID 등록을 차단하고, `ProjectFilter.setSortBy()`는 허용된 정렬 모드(`SORT_MODES`)가 아닌 입력을 거부하여 항상 유효한 상태만 유지합니다.
 
----
+### 3.3 단일 책임 원칙 (Single Responsibility Principle)
+- **개념**: 하나의 클래스는 하나의 명확한 책임만 가져야 하며, 클래스를 수정해야 할 이유 역시 하나뿐이어야 한다는 설계 원칙입니다. 서로 다른 책임이 한곳에 뒤섞여 있으면 한 기능을 수정할 때 다른 기능이 연쇄적으로 영향을 받아 유지보수가 어려워집니다.
+- **적용 사례**:
+  - **단일 거대 페이지의 역할 분리**: 기존 1,057줄짜리 `pages/index.js`에 혼재되어 있던 역할을 변경 이유에 따라 5개 도메인 클래스와 UI 계층으로 분리했습니다.
+    - 개별 프로젝트의 속성 검증 및 키워드·태그 보유 판별 규칙이 바뀔 때 → `Project`
+    - 검색·카테고리·다중 태그(AND)·정렬 기준이 바뀔 때 → `ProjectFilter`
+    - 전체 프로젝트 목록 보관, 중복 방지, 태그·카테고리 집계가 바뀔 때 → `ProjectCatalog`
+    - 각 섹션의 펼침 여부와 카드별 상세 보기 상태 관리가 바뀔 때 → `SectionState`, `SectionManager`
+    - 화면 배치와 스타일 표현이 바뀔 때 → React 컴포넌트(`pages/index.js`, `components/portfolio/*`)
+  - **변경 영향의 국소화**: 예를 들어 주요 프로젝트 우선 정렬(`highlight-first`)의 가중치 계산식(수상 여부 +100점, 외부 링크 보유 +10점)을 변경하더라도 `Project.priorityScore`와 `ProjectFilter.sort()`만 수정하면 되며, `ProjectCatalog`나 `SectionManager`, `ProjectCard`의 UI 코드는 건드릴 필요가 없습니다.
 
-## 4. 동작 확인 사례 및 결과
+### 3.4 객체 합성과 위임 (Composition & Delegation)
+- **개념**: 한 객체가 다른 객체들을 내부 속성으로 포함해 구성하고(`has-a`, 합성), 세부 처리는 그 데이터를 직접 소유한 객체의 메서드에 맡기는(위임) 방식입니다. 객체의 내부 데이터를 외부로 꺼내 절차적으로 처리하는 대신 객체에게 메시지를 보내 일을 시킴으로써(**Tell, Don't Ask**) 결합도를 낮추고 협력 구조를 명확하게 만듭니다.
+- **적용 사례**:
+  - **`SectionManager`와 `SectionState`의 합성을 통한 상태 격리**: `SectionManager`는 `Map`(`#sections`)으로 6개 섹션 각각의 `SectionState` 인스턴스를 합성해 보유합니다. `sectionManager.toggleSection('activities')`나 `sectionManager.toggleDetail('projects', 'moana')`가 호출되면 `SectionManager`는 등록된 섹션 키인지만 확인한 뒤, 실제 펼침 상태 반전과 열린 상세 카드 집합(`#openDetailIds`) 갱신은 해당 `SectionState`의 `toggle()`과 `toggleDetail()`에 위임합니다. 덕분에 특정 섹션을 접거나 필터를 초기화해도 다른 섹션의 상태는 독립적으로 유지됩니다.
+  - **`ProjectCatalog` → `ProjectFilter` → `Project`로 이어지는 연쇄 위임**: 목록 조회 시 카탈로그가 프로젝트 필드를 직접 꺼내 비교하지 않고 `ProjectFilter`에 판별·정렬을 위임하며, `ProjectFilter`는 다시 개별 항목의 일치 여부를 `Project` 자신에게 위임합니다.
+    ```js
+    // lib/portfolio/ProjectCatalog.mjs — 조건 판별과 정렬을 ProjectFilter에 위임
+    const matched = baseList.filter(project => filter.matches(project))
+    const sorted = filter.sort(matched)
 
-Node.js 내장 테스트 러너(`npm test`, `tests/*.test.mjs` 총 7개 테스트 케이스)와 정적 빌드(`npm run build`) 및 브라우저 화면 조작으로 아래 사례를 확인했습니다.
+    // lib/portfolio/ProjectFilter.mjs — 키워드·태그 일치 판별을 Project에 위임
+    matches(project) {
+      if (!project.matchesKeyword(this.#keyword)) {
+        return false
+      }
+      if (
+        this.#selectedTags.length > 0 &&
+        !this.#selectedTags.every(tag => project.hasTag(tag))
+      ) {
+        return false
+      }
+      ...
+    }
+    ```
 
-| 구분 | 입력 · 요청 조건 | 예상 결과 | 실제 확인 결과 |
-| --- | --- | --- | --- |
-| **정상 동작** | 기본 목록 조회 후 검색어 `'Wav2Vec2'`, 다중 태그 `'Python'`+`'FastAPI'`, 카테고리 `'Systems Programming'`, 정렬 `'title-asc'` 차례로 적용 | 기본 4건 표시 → 검색 시 `lope` 1건 → 다중 태그 시 `moana` 1건 → 카테고리 시 `pintos` 1건 → 제목 오름차순 `[lope, mischief, moana, pintos]` 정렬 | 의도대로 필터링·정렬되며 툴바의 `표시 중: N / 4` 카운트 일치 확인 (`project-catalog-filter.test.mjs` 통과) |
-| **경계 · 예외** | ① 공백 제목, 빈 `highlights`, `javascript:alert(1)` 링크로 `Project` 생성 시도<br>② 기존 `'lope'`와 중복된 ID 추가 시도<br>③ 매칭되지 않는 검색어 입력 | ①·② 모두 `Error` 발생으로 등록 거부 및 기존 4건 목록 유지<br>③ 예외 없이 `matchedCount: 0` 반환 및 화면에 빈 결과 안내와 `필터 초기화` 버튼 표시 | 모든 예외 차단 및 빈 검색 결과 안내 UI 정상 표시 확인 |
-| **상태 유지** | ① 키워드 `'Moana'`·정렬 `'title-desc'` 설정 후 잘못된 정렬값(`'invalid-mode'`) 요청<br>② `'activities'` 섹션을 접은 뒤 `filter.reset()` 실행 및 `'projects'` 섹션 접기 | ① 예외 발생 후 기존 `'Moana'`·`'title-desc'` 조건 그대로 유지<br>② 필터 초기화 시 프로젝트 4건 복원, `'activities'` 접힘 상태 유지 및 나머지 섹션 펼침 상태 유지 | 기존 유효 필터 조건 유지, 섹션 간 펼침 상태 독립 유지, 방어적 복사 동작 모두 확인 (`section-manager.test.mjs` 통과) |
-| **확장 · 변경** | 새 `Project`(`'lingua-award'`, 태그 `'TypeScript'`)를 `catalog.add()`로 추가하고, 새 섹션 `'awards'`를 `sectionManager.registerSection()`으로 등록 | 기존 클래스나 UI 로직 수정 없이 전체 태그 목록에 `'TypeScript'`가 자동 집계되어 필터링되고, `'awards'` 섹션도 독립적으로 접기/펼치기 동작 | 신규 프로젝트 검색 및 신규 섹션 토글 정상 동작, 기존 콘텐츠(스킬 21개·활동 3개·여정 4단계·연락처 3개) 보존 확인 |
-
----
-
-## 5. 대안 방식과의 비교 (이점 · 비용 · 한계)
-
-- **이점**: Python이나 Java로 로컬에서 정적 HTML을 찍어내는 방식(구현 방식 2)과 비교하면, 기존 Next.js + Three.js 기반 포트폴리오 디자인을 그대로 살리면서도 브라우저 안에서 **실시간 검색, 태그 조합 필터링, 즉시 정렬, 섹션 접기/펼치기** 같은 사용자 상호작용을 페이지 새로고침 없이 제공할 수 있습니다. 또한 새 프로젝트를 추가할 때 JSX를 고칠 필요 없이 `portfolioData.mjs`에 `new Project({...})` 항목 하나만 추가하면 검증·태그 버튼 생성·검색 대상 등록이 한 번에 처리됩니다.
-- **비용**: 단순 하드코딩 JSX와 비교하면 도메인 클래스 파일(`lib/portfolio/*.mjs`)과 상태 연결 코드를 나누어 관리해야 하는 초기 설계 비용이 발생합니다.
-- **한계**: 별도 백엔드 서버나 데이터베이스 없이 브라우저 메모리에서 동작하는 정적 사이트(`output: 'export'`) 구조이므로, 방문자가 화면에서 필터나 접기 상태를 조작한 내용은 새로고침 시 기본 상태로 돌아가며 웹 화면에서 새 프로젝트를 영구 저장하는 관리자 기능은 포함하지 않습니다.
+### 3.5 개방-폐쇄 원칙 (Open-Closed Principle)과 메시지 기반 협력
+- **개념**: 소프트웨어 구성 요소는 **확장에는 열려 있고(Open for extension), 기존 코드의 수정에는 닫혀 있어야(Closed for modification)** 한다는 원칙입니다. 객체들이 내부 구현이 아닌 공개 메서드 계약(메시지)에만 의존해 협력하면, 새로운 항목이나 조건이 추가될 때 기존 클래스를 고치지 않고도 기능을 확장할 수 있습니다.
+- **적용 사례**:
+  - **새 프로젝트·태그·카테고리의 무수정 확장**: 포트폴리오에 새 프로젝트를 추가할 때 `ProjectCatalog`, `ProjectFilter`, UI 컴포넌트를 수정할 필요 없이 `portfolioData.mjs`에 `new Project({...})` 인스턴스만 추가하면 됩니다. `ProjectCatalog.getAllTags()`와 `getAllCategories()`가 등록된 `Project` 객체들의 공개 인터페이스를 통해 새 태그와 카테고리를 자동 집계하고 화면의 필터 툴바에 즉시 반영합니다.
+  - **공통 `SectionState` 계약을 통한 섹션 확장**: `About`부터 `Contact`까지 성격이 다른 6개 섹션이 모두 `SectionState`의 동일한 메서드 계약(`expanded`, `toggle()`, `toggleDetail()`, `isDetailOpen()`)으로 동작하므로, `PORTFOLIO_SECTIONS`에 새 섹션(예: 수상 내역)을 추가 등록하기만 하면 기존 관리 로직이나 `SectionContainer` 컴포넌트 수정 없이 동일한 접기/펼치기 기능을 그대로 사용할 수 있습니다.
+  - **질의 객체(`ProjectFilter`) 분리를 통한 조회 조건 확장**: `ProjectCatalog.query(filter)`는 개별 검색 조건을 매개변수로 나열해 받는 대신 `ProjectFilter` 객체를 전달받아 `isDefault()`, `matches(project)`, `sort(projects)` 메시지로만 협력하므로, 향후 필터 조건이나 정렬 방식이 추가되더라도 `ProjectCatalog` 코드는 변경되지 않습니다.
 

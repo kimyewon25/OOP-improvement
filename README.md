@@ -7,7 +7,7 @@
 
 ## 핵심 코드 및 문서 구성
 
-- **OOP 설계 및 검증 문서**: [OOP_DESIGN.md](./OOP_DESIGN.md)
+- **OOP 설계 문서**: [OOP_DESIGN.md](./OOP_DESIGN.md)
 - **도메인 객체 (`lib/portfolio/`)**
   - `Project.mjs`: 개별 프로젝트 정보·검증 규칙 및 키워드/태그 일치 판별
   - `ProjectFilter.mjs`: 검색어·카테고리·태그·정렬 조건 관리 및 유효성 유지
