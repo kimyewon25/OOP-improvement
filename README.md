@@ -1,42 +1,34 @@
-# Yewon Kim — Portfolio (OOP Refactoring)
+# Yewon Kim - Portfolio (OOP Refactoring)
 
 김예원-개인 포트폴리오를 객체지향 프로그래밍(OOP)으로 개선하는 과제
 
-- **2차 과제 저장소 (Public)**: [https://github.com/kimyewon25/OOP-improvement](https://github.com/kimyewon25/OOP-improvement)
+- **2차 과제 저장소**: [https://github.com/kimyewon25/OOP-improvement](https://github.com/kimyewon25/OOP-improvement)
 - **1차 기존 포트폴리오 사이트**: [https://kimyewon25.github.io/](https://kimyewon25.github.io/)
 
-## 핵심 코드 및 문서 구성
+## 주요 파일 구성
 
-- **OOP 설계 문서**: [OOP_DESIGN.md](./OOP_DESIGN.md)
-- **도메인 객체 (`lib/portfolio/`)**
-  - `Project.mjs`: 개별 프로젝트 정보·검증 규칙 및 키워드/태그 일치 판별
-  - `ProjectFilter.mjs`: 검색어·카테고리·태그·정렬 조건 관리 및 유효성 유지
-  - `ProjectCatalog.mjs`: 프로젝트 원본 목록 보관, 중복 ID 방지, 조건별 조회
-  - `SectionManager.mjs`: `SectionState`·`SectionManager`를 통한 섹션별 펼침/접힘 및 카드 상세 상태 격리
-  - `portfolioData.mjs`: 포트폴리오 콘텐츠 및 기본 카탈로그·섹션 초기화
-- **화면 표시 컴포넌트 (`components/portfolio/`, `pages/index.js`)**: 객체 상태와 조회 결과를 받아 렌더링 및 사용자 입력 전달
-- **단위 테스트 (`tests/`)**: `project-catalog-filter.test.mjs`, `section-manager.test.mjs`
+- **설계 문서**: [OOP_DESIGN.md](./OOP_DESIGN.md)
+- **객체 구현 파일**
+  - `Project.mjs`: 개별 프로젝트 데이터 보관, 입력값 검증, 키워드 및 태그 일치 확인
+  - `ProjectFilter.mjs`: 검색어, 카테고리, 태그, 정렬 조건 관리
+  - `ProjectCatalog.mjs`: 전체 프로젝트 목록 관리, 중복 ID 방지, 조건별 조회
+  - `SectionManager.mjs`: 섹션별 접기/펼치기 및 카드 상세 보기 상태 관리
+  - `portfolioData.mjs`: 포트폴리오 초기 데이터 및 객체 생성
+- **화면 파일**: `index.js`, `ProjectCard.js`, `ProjectExplorerToolbar.js`, `SectionContainer.js` 등
+- **테스트 파일**: `project-catalog-filter.test.mjs`, `section-manager.test.mjs`
 
-## 실행 및 확인 방법
+## 실행 방법
 
 ```bash
-# 의존성 설치
+# 패키지 설치
 npm install
 
-# 로컬 개발 서버 실행 (http://localhost:3000)
+# 개발 서버 실행 (http://localhost:3000)
 npm run dev
 
-# 단위 테스트 실행 (Node.js 내장 테스트 러너)
+# 테스트 실행
 npm test
 
-# GitHub Pages용 정적 빌드 (out/ 생성)
+# 정적 빌드
 npm run build
 ```
-
-## 변경 전후 비교
-
-- 기존 1차 포트폴리오 기준선 커밋: `37d8318`
-- 로컬 비교 명령어: `git diff 37d8318`
-- GitHub 비교 링크: `https://github.com/kimyewon25/OOP-improvement/compare/37d8318...main`
-
----
