@@ -34,7 +34,3 @@ npm test
 # GitHub Pages 정적 빌드
 npm run build
 ```
-
----
-
-Layout inspired by [Takuya Matsuyama](https://www.craftz.dog/).
